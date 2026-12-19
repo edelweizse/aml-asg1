@@ -85,8 +85,8 @@ def process_nchw(
         x = (x - img_mean) / img_std
 
     if mean is None or std is None:
-        mean = np.mean(x, axis=(0,1,2), keepdims=True).astype(np.float32)
-        std = (np.std(x, axis=(0,1,2), keepdims=True) + 1e-6).astype(np.float32)
+        mean = np.mean(x, axis=(0,2,3), keepdims=True).astype(np.float32)
+        std = (np.std(x, axis=(0,2,3), keepdims=True) + 1e-6).astype(np.float32)
 
     x_norm = np.ascontiguousarray((x - mean) / std, dtype=np.float32)
     return x_norm, mean, std
