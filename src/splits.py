@@ -7,8 +7,8 @@ def extract_track_key(
         sample_path: str,
         label: int
 ) -> str:
-    track_id = Path(sample_path).parent.name.split('_')[0]
-    return track_id
+    track_id = Path(sample_path).name.split('_')[0]
+    return f"{label:02d}_{track_id}"
 
 def make_track_split(
     y: np.ndarray,

@@ -21,7 +21,7 @@ def test_track_split_no_leakage_and_strat(num_classes=4, tracks_per_class=5, fra
     y, keys = _fake_samples(num_classes, tracks_per_class, frames_per_track)
     train_idx, val_idx = make_track_split(y, keys, 0.2, SEED, num_classes)
 
-    assert len(str(train_idx)) & len(str(val_idx)) == 0
+    assert len(set(train_idx) & set(val_idx)) == 0
     assert len(train_idx) + len(val_idx) == len(y)
     assert set(keys[train_idx]).isdisjoint(set(keys[val_idx]))
     assert set(y[train_idx]) == set(range(num_classes))
@@ -40,4 +40,3 @@ def test_random_split_leak_tracks(num_classes=4, tracks_per_class=5, frames_per_
     train_idx, val_idx = make_random_split(y, 0.2, SEED, num_classes)
 
     assert len(set(keys[train_idx]) & set(keys[val_idx])) > 0
-    
