@@ -1,3 +1,3 @@
 from .base import Layer
 
-__all__ = ["Layer"]
+__all__ = ["Layer", "FullyConnected"]
