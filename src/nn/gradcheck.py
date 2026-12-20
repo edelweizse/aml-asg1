@@ -36,6 +36,15 @@ def numerical_grad(
         it.iternext()
     return grad
 
+def _snapshot_bn(layers):
+    return [(l.running_mean.copy(), l.running_var.copy()) if hasattr(l, 'running_mean') else None for l in layers]
+
+def _restore_bn(layers, snaps):
+    for l, s in zip(layers, snaps):
+        if s is not None:
+            l.running_mean[:] = s[0]
+            l.running_var[:] = s[1]
+
 def check_layer_grads(
     layer: Layer,
     x: np.ndarray,
@@ -49,15 +58,21 @@ def check_layer_grads(
     for p in layer.params().values():
         p.zero_grad()
 
+    bn_snap = _snapshot_bn([layer])
     out = layer.forward(x)
     dout = rng.normal(size=out.shape)
     dx_analytic = layer.backward(dout)
     param_grads_analytic = {k: p.grad.copy() for k, p in layer.params().items()}
+    _restore_bn([layer], bn_snap)
 
     def scalar_loss() -> float:
-        return float(np.sum(layer.forward(x) * dout))
+        _restore_bn([layer], bn_snap)
+        val = float(np.sum(layer.forward(x) * dout))
+        _restore_bn([layer], bn_snap)
+        return val
 
     results: dict[str, tuple[float, float]] = {}
+
     results['input'] = rel_err(dx_analytic, numerical_grad(scalar_loss, x, eps))
     for pname, param in layer.params().items():
         results[pname] = rel_err(param_grads_analytic[pname], numerical_grad(scalar_loss, param.value, eps))
