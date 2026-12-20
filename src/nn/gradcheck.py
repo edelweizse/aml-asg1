@@ -2,6 +2,9 @@ from typing import Callable
 import numpy as np
 
 from .layers.base import Layer
+from .model import Sequential
+from .losses import softmax_with_cross_entropy
+
 
 def rel_err(
     analytic: np.ndarray,
@@ -84,4 +87,42 @@ def check_layer_grads(
                 f"rel={rel:.2e}, abs={abs:.2e} (tol={tol:.2e})"
             )
     return results
+
+def check_model_grads(
+        model: Sequential,
+        x: np.ndarray,
+        y: np.ndarray,
+        reg_strength: float = 0.0,
+        eps: float = 1e-5,
+        tol: float = 1e-5
+) -> dict[str, tuple[float, float]]:
+    x = x.astype(np.float64, copy=True)
+    bn_snap = _snapshot_bn(model.layers)
+
+    model.compute_loss_and_grads(x, y, reg_strength)
+    analytic_grads = {name: p.grad.copy() for name, p in model.named_params().items()}
+    _restore_bn(model.layers, bn_snap)
+
+    def loss_only() -> float:
+        _restore_bn(model.layers, bn_snap)
+        logits = model.forward(x)
+        ce_loss, _ = softmax_with_cross_entropy(logits, y)
+        reg_loss = 0.0
+        if reg_strength > 0.0:
+            for wp in model.weight_params():
+                reg_loss += 0.5 * reg_strength * float(np.sum(wp.value ** 2))
+        _restore_bn(model.layers, bn_snap)
+        return float(ce_loss + reg_loss)
+
+    results: dict[str, tuple[float, float]] = {}
+    for name, param in model.named_params().items():
+        num_grad = numerical_grad(loss_only, param.value, eps)
+        rel, abs_err = rel_err(analytic_grads[name], num_grad)
+        results[name] = (rel, abs_err)
+        if rel >= tol:
+            raise AssertionError(
+                f"Model gradcheck failed for {name}: rel={rel:.2e}, abs={abs_err:.2e}"
+            )
+    return results
+
             
