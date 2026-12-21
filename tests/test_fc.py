@@ -39,4 +39,4 @@ def test_fc_gradcheck():
 
 def test_fc_weight_params_exc_bias():
     fc = FullyConnected(4, 3)
-    assert fc.weight_params() == {'W': fc.W}
+    assert fc.weight_params() == [fc.W]

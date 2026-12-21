@@ -16,9 +16,9 @@ class Layer:
     def params(self) -> dict[str, Param]:
         return {}
 
-    def weight_params(self) -> dict[str, Param]:
+    def weight_params(self) -> list[Param]:
         """Weights subject to L2"""
-        return {}
+        return []
 
     def train(self) -> None:
         self.training = True

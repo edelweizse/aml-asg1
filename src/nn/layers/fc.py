@@ -34,5 +34,5 @@ class FullyConnected(Layer):
     def params(self) -> dict[str, Param]:
         return {'W': self.W, 'b': self.b}
 
-    def weight_params(self) -> dict[str, Param]:
-        return {'W': self.W}
+    def weight_params(self) -> list[Param]:
+        return [self.W]

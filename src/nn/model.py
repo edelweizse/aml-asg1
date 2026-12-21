@@ -1,6 +1,6 @@
 import numpy as np
 
-from layers.base import Layer
+from .layers.base import Layer
 from .losses import l2_regularization, softmax_with_cross_entropy
 from .param import Param
 

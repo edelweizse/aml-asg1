@@ -9,7 +9,7 @@ class BatchNorm1d(Layer):
             self,
             num_features: int,
             eps: float = 1e-5,
-            momentum: float = 0.9,
+            momentum: float = 0.1,
             dtype: npt.DTypeLike = np.float64
     ) -> None:
         super().__init__()
