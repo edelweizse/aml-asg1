@@ -21,9 +21,10 @@ class ModelResult:
     epoch_snapshots: list[int]
     region_counts: list[int]
     train_accs: list[float]
+    val_acc: float
+    exact_regions: int | None  # final epoch, single hidden layer only
     final_region_map: np.ndarray
     final_logits_grid: np.ndarray
-    final_patterns_bits: np.ndarray
     final_unique_patterns: np.ndarray
     xx: np.ndarray
     yy: np.ndarray
@@ -55,14 +56,16 @@ def get_act_patterns_and_logits(
     return np.concatenate(patterns, axis=1), h
 
 
-def count_linear_regions(
-    model: Sequential, grid_points: np.ndarray
-) -> tuple[int, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def count_linear_regions(model: Sequential, grid_points: np.ndarray) -> tuple[int, np.ndarray, np.ndarray, np.ndarray]:
+    """Distinct activation patterns on the grid: a lower bound, regions between grid points are missed.
+
+    Returns (count, region id per point, logits, activation bits per region).
+    """
     all_bits, logits = get_act_patterns_and_logits(model, grid_points)
     packed = np.packbits(all_bits, axis=1)
     _, first_idx, inverse = np.unique(packed, axis=0, return_index=True, return_inverse=True)
     unique_bits = all_bits[first_idx]
-    return int(unique_bits.shape[0]), inverse, logits, all_bits, unique_bits
+    return int(unique_bits.shape[0]), inverse, logits, unique_bits
 
 
 def compute_region_affine(model: Sequential, activation_bits: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -126,6 +129,28 @@ def shallow_zaslavsky_bound(width: int, in_dim: int = 2) -> int:
     return sum(comb(width, k) for k in range(in_dim + 1))
 
 
+def count_shallow_regions_exact(model: Sequential, x_range: tuple[float, float], y_range: tuple[float, float]) -> int:
+    """Exact number of regions of a 1-hidden-layer 2D ReLU net inside a box.
+
+    Each neuron is a line w.x + b = 0, and regions = 1 + lines crossing the box + pairwise
+    intersections inside it. Assumes no 3 lines share a point, which fails at zero-bias init.
+    """
+    fc = model.layers[0]
+    assert isinstance(fc, FullyConnected) and len(model.layers) == 3
+    corners = np.array([[x, y] for x in x_range for y in y_range])
+    side = corners @ fc.W.value + fc.b.value
+    crosses = (side.min(axis=0) < 0) & (side.max(axis=0) > 0)
+    W, b = fc.W.value.T[crosses], fc.b.value[crosses]
+
+    i, j = np.triu_indices(len(W), k=1)
+    det = W[i, 0] * W[j, 1] - W[i, 1] * W[j, 0]
+    with np.errstate(divide="ignore", invalid="ignore"):  # parallel lines -> inf/nan -> not inside
+        px = (W[i, 1] * b[j] - W[j, 1] * b[i]) / det
+        py = (W[j, 0] * b[i] - W[i, 0] * b[j]) / det
+    inside = (px > x_range[0]) & (px < x_range[1]) & (py > y_range[0]) & (py < y_range[1])
+    return 1 + len(W) + int(np.sum(inside))
+
+
 def run_exps(
     seed: int = SEED,
     grid_res: int = 400,
@@ -137,6 +162,7 @@ def run_exps(
     X_raw, y_raw = make_moons(n_samples=1000, noise=0.2, random_state=seed)
     X = X_raw.astype(np.float64)
     y = y_raw.astype(np.int64)
+    X_val, y_val = make_moons(n_samples=1000, noise=0.2, random_state=seed + 1)
 
     pad = 0.5
     xs = np.linspace(X[:, 0].min() - pad, X[:, 0].max() + pad, grid_res)
@@ -150,7 +176,7 @@ def run_exps(
         ("1-layer w128", [128]),
         ("2-layer (16, 16)", [16, 16]),
     ]
-    snapshot_epochs = [0, 1, 5, 20, total_epochs]
+    snapshot_epochs = sorted({e for e in (0, 1, 5, 20, total_epochs) if e <= total_epochs})
 
     results: list[ModelResult] = []
     for name, hidden_dims in configs:
@@ -162,7 +188,7 @@ def run_exps(
         region_counts: list[int] = []
         train_accs: list[float] = []
 
-        n_reg, region_ids, logits_grid, all_bits, unique_bits = count_linear_regions(model, grid_points)
+        n_reg, region_ids, logits_grid, unique_bits = count_linear_regions(model, grid_points)
         _, acc0 = model.evaluate(X, y)
         region_counts.append(n_reg)
         train_accs.append(acc0)
@@ -175,32 +201,38 @@ def run_exps(
                 optim.step()
 
             if epoch in snapshot_epochs:
-                n_reg, region_ids, logits_grid, all_bits, unique_bits = count_linear_regions(model, grid_points)
+                n_reg, region_ids, logits_grid, unique_bits = count_linear_regions(model, grid_points)
                 _, acc = model.evaluate(X, y)
                 region_counts.append(n_reg)
                 train_accs.append(acc)
         elapsed = time.perf_counter() - t0
+        _, val_acc = model.evaluate(X_val, y_val)
+        exact = count_shallow_regions_exact(model, (xs[0], xs[-1]), (ys[0], ys[-1])) if len(hidden_dims) == 1 else None
         if log_csv:
             log_exp(
                 "B4",
                 f"make_moons_{name}",
                 f"ReLU-MLP-{hidden_dims}",
                 {"hidden_dims": hidden_dims, "epochs": total_epochs, "lr": lr, "seed": seed},
-                val_acc=train_accs[-1],
+                val_acc=val_acc,
                 time_s=elapsed,
-                notes=f"regions@epochs{snapshot_epochs}={region_counts}",
+                notes=(
+                    f"grid_regions@epochs{snapshot_epochs}={region_counts}, "
+                    f"exact_final={exact}, train_acc={train_accs[-1]:.4f}"
+                ),
             )
         results.append(
             ModelResult(
                 name,
                 hidden_dims,
                 model,
-                list(snapshot_epochs),
+                snapshot_epochs,
                 region_counts,
                 train_accs,
+                val_acc,
+                exact,
                 region_ids.reshape(grid_res, grid_res),
                 logits_grid,
-                all_bits,
                 unique_bits,
                 xx,
                 yy,
