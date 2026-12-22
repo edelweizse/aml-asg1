@@ -40,7 +40,7 @@ class SpatialTransformer(nn.Module):
             nn.Conv2d(36, 48, 3, padding=1),
             nn.BatchNorm2d(48),
             nn.ReLU(inplace=True),
-            nn.AdaptiveAvgPool2d((1, 1)),
+            nn.AdaptiveAvgPool2d(2),
         )
         self.fc_hidden = nn.Sequential(
             nn.Flatten(),
@@ -177,7 +177,7 @@ class ResidualBlock(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        out = self.drop(F.relu(self.bn1(self.conv1(x))), inplace=True)
+        out = self.drop(F.relu(self.bn1(self.conv1(x)), inplace=True))
         out = self.se(self.bn2(self.conv2(out)))
         return F.relu(out + self.shortcut(x), inplace=True)
 

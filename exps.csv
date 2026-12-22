@@ -6,3 +6,13 @@ date,part,exp,model,hyperparams,val_acc,test_acc,time_s,notes
 2026-12-22 14:46:43,B1,b1_mlp_final,Numpy-MLP-H110,"{""seed"": 3041}",0.8839,0.8584,8.77,Final B1 test >= 82% target
 2026-12-22 14:54:39,B2,b2_np_cnn,NumPy-CNN-32-64-128-FC256,"{""batch_size"": 128, ""epochs"": 18, ""lr"": 0.0025, ""reg"": 0.0001, ""seed"": 3041}",0.9638,,476.01,"best_ep=18, avg_ep_s=26.44"
 2026-12-22 14:54:45,B2,b2_numpy_cnn_final,NumPy-CNN-32-64-128-FC256,"{""epochs"": 18, ""seed"": 3041}",0.9638,0.9642,476.01,"Final B2 test >= 92% target, avg_ep_s=26.44"
+2026-12-22 17:04:33,B3,b3_cnn_noaug,SimpleCNN,"{""aug"": false, ""cw_pow"": 0.0, ""epochs"": 25, ""lr"": 0.002, ""ls"": 0.0, ""seed"": 3041, ""strong_aug"": false, ""wd"": 0.01}",0.9722,,24.79,"best_ep=21, dev=mps"
+2026-12-22 17:04:58,B3,b3_cnn_aug,SimpleCNN,"{""aug"": true, ""cw_pow"": 0.0, ""epochs"": 25, ""lr"": 0.002, ""ls"": 0.0, ""seed"": 3041, ""strong_aug"": false, ""wd"": 0.01}",0.9835,,25.44,"best_ep=17, dev=mps"
+2026-12-22 17:06:26,B3,b3_cnn_noaug,SimpleCNN,"{""aug"": false, ""cw_pow"": 0.0, ""epochs"": 25, ""lr"": 0.002, ""ls"": 0.0, ""seed"": 3041, ""strong_aug"": false, ""wd"": 0.01}",0.9621,,30.59,"best_ep=21, dev=mps"
+2026-12-22 17:06:51,B3,b3_cnn_aug,SimpleCNN,"{""aug"": true, ""cw_pow"": 0.0, ""epochs"": 25, ""lr"": 0.002, ""ls"": 0.0, ""seed"": 3041, ""strong_aug"": false, ""wd"": 0.01}",0.9835,,25.52,"best_ep=17, dev=mps"
+2026-12-22 17:10:12,B3,b3_ms_se_nostn,STNMultiScaleNet(noSTN),"{""aug"": true, ""cw_pow"": 0.0, ""epochs"": 35, ""lr"": 0.002, ""ls"": 0.05, ""seed"": 3041, ""strong_aug"": true, ""wd"": 0.01}",0.9953,,201.06,"best_ep=25, dev=mps"
+2026-12-22 17:31:02,B3,b3_stn_ms_se,STNMultiScaleNet,"{""aug"": true, ""cw_pow"": 0.0, ""epochs"": 40, ""lr"": 0.002, ""ls"": 0.05, ""seed"": 3041, ""strong_aug"": true, ""wd"": 0.01}",0.9972,,309.79,"best_ep=13, dev=mps"
+2026-12-22 17:59:13,B3,b3_stn_resnet,GTSRBResNet,"{""aug"": true, ""cw_pow"": 0.0, ""epochs"": 40, ""lr"": 0.002, ""ls"": 0.05, ""seed"": 3041, ""strong_aug"": true, ""wd"": 0.01}",0.9975,,489.44,"best_ep=26, dev=mps"
+2026-12-22 17:59:28,B3,b3_stn_ms_se_tta_test,STNMultiScaleNet+TTA,"{""seed"": 3041}",0.9970,0.9918,309.79,Single model B3 test
+2026-12-22 17:59:28,B3,b3_ensemble_tta_test,STNMultiScale+ResNet+TTA,"{""seed"": 3041}",0.9987,0.9966,799.23,Final B3 ensemble test (>98.84% human)
+2026-12-22 20:57:51,B3,b3_stn_ms_class_weighted,STNMultiScaleNet(CW),"{""aug"": true, ""cw_pow"": 0.5, ""epochs"": 40, ""lr"": 0.002, ""ls"": 0.05, ""seed"": 3041, ""strong_aug"": true, ""wd"": 0.01}",0.9964,,287.14,"best_ep=17, dev=mps"

@@ -61,8 +61,8 @@ def gpu_augment_batch(
             yy = torch.arange(h, device=device)[None,:,None]
             xx = torch.arange(w, device=device)[None,None,:]
             box = (
-                (yy >= y0[:,None,None]) & (yy < (y0+eh[:,None,None]))
-                & (xx >= x0[:,None,None]) & (xx < (x0+ew[:,None,None]))
+                (yy >= y0[:,None,None]) & (yy < (y0+eh)[:,None,None])
+                & (xx >= x0[:,None,None]) & (xx < (x0+ew)[:,None,None])
             ).unsqueeze(1)
             fill = out[idx].mean(dim=(2,3), keepdim=True)
             out[idx] = torch.where(box, fill, out[idx])
