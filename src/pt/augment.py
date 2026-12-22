@@ -54,8 +54,8 @@ def gpu_augment_batch(x: torch.Tensor, strong: bool = False) -> torch.Tensor:
             m = idx.numel()
             eh = torch.randint(3, 9, (m,), device=device)
             ew = torch.randint(3, 9, (m,), device=device)
-            y0 = torch.randint(0, h - 8, (m,), device=device)
-            x0 = torch.randint(0, w - 8, (m,), device=device)
+            y0 = torch.randint(0, h - 7, (m,), device=device)
+            x0 = torch.randint(0, w - 7, (m,), device=device)
             yy = torch.arange(h, device=device)[None, :, None]
             xx = torch.arange(w, device=device)[None, None, :]
             box = (
