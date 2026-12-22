@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.config import NUM_CLASSES
+from ..config import NUM_CLASSES
 
 
 class SimpleCNN(nn.Module):
@@ -110,40 +110,34 @@ class ConvBNReLU(nn.Module):
 class STNMultiScaleNet(nn.Module):
     """Spatial Transformer + VGG-style SE blocks + multi-scale pooled features."""
 
-    def __init__(
-        self,
-        num_classes: int = NUM_CLASSES,
-        use_stn: bool = True,
-        use_se: bool = True,
-        width: int = 64,
-        dropout_p: float = 0.3,
-    ) -> None:
+    def __init__(self, num_classes: int = NUM_CLASSES, use_stn: bool = True, dropout_p: float = 0.3) -> None:
         super().__init__()
+        width = 64
         self.stn: nn.Module = SpatialTransformer(3) if use_stn else nn.Identity()
         self.s1 = nn.Sequential(
             ConvBNReLU(3, width),
             ConvBNReLU(width, width),
-            SEBlock(width) if use_se else nn.Identity(),
+            SEBlock(width),
             nn.MaxPool2d(2),
             nn.Dropout2d(0.05),
         )
         self.s2 = nn.Sequential(
             ConvBNReLU(width, width * 2),
             ConvBNReLU(width * 2, width * 2),
-            SEBlock(width * 2) if use_se else nn.Identity(),
+            SEBlock(width * 2),
             nn.MaxPool2d(2),
             nn.Dropout2d(0.1),
         )
         self.s3 = nn.Sequential(
             ConvBNReLU(width * 2, width * 4),
             ConvBNReLU(width * 4, width * 4),
-            SEBlock(width * 4) if use_se else nn.Identity(),
+            SEBlock(width * 4),
             nn.MaxPool2d(2),
             nn.Dropout2d(0.15),
         )
         self.s4 = nn.Sequential(
             ConvBNReLU(width * 4, width * 4),
-            SEBlock(width * 4) if use_se else nn.Identity(),
+            SEBlock(width * 4),
         )
         self.avg = nn.AdaptiveAvgPool2d(1)
         self.max = nn.AdaptiveMaxPool2d(1)
@@ -175,16 +169,14 @@ class STNMultiScaleNet(nn.Module):
 
 
 class ResidualBlock(nn.Module):
-    def __init__(
-        self, in_channels: int, out_channels: int, stride: int = 1, use_se: bool = True, dropout_p: float = 0.0
-    ) -> None:
+    def __init__(self, in_channels: int, out_channels: int, stride: int = 1, dropout_p: float = 0.0) -> None:
         super().__init__()
         self.conv1 = nn.Conv2d(in_channels, out_channels, 3, stride, 1, bias=False)
         self.bn1 = nn.BatchNorm2d(out_channels)
         self.conv2 = nn.Conv2d(out_channels, out_channels, 3, 1, 1, bias=False)
         self.bn2 = nn.BatchNorm2d(out_channels)
         self.drop: nn.Module = nn.Dropout2d(dropout_p) if dropout_p > 0.0 else nn.Identity()
-        self.se: nn.Module = SEBlock(out_channels) if use_se else nn.Identity()
+        self.se = SEBlock(out_channels)
         self.shortcut: nn.Module = (
             nn.Sequential(nn.Conv2d(in_channels, out_channels, 1, stride, bias=False), nn.BatchNorm2d(out_channels))
             if (stride != 1 or in_channels != out_channels)
@@ -200,29 +192,22 @@ class ResidualBlock(nn.Module):
 class GTSRBResNet(nn.Module):
     """32x32-native ResNet with Spatial Transformer + SE attention."""
 
-    def __init__(
-        self,
-        num_classes: int = NUM_CLASSES,
-        use_stn: bool = True,
-        use_se: bool = True,
-        base_width: int = 48,
-        dropout_p: float = 0.25,
-    ) -> None:
+    def __init__(self, num_classes: int = NUM_CLASSES, use_stn: bool = True, dropout_p: float = 0.25) -> None:
         super().__init__()
-        w = base_width
+        w = 48
         self.stn: nn.Module = SpatialTransformer(3) if use_stn else nn.Identity()
         self.stem = ConvBNReLU(3, w)
         self.stage1 = nn.Sequential(
-            ResidualBlock(w, w, 1, use_se),
-            ResidualBlock(w, w, 1, use_se),
+            ResidualBlock(w, w, 1),
+            ResidualBlock(w, w, 1),
         )
         self.stage2 = nn.Sequential(
-            ResidualBlock(w, w * 2, 2, use_se, 0.05),
-            ResidualBlock(w * 2, w * 2, 1, use_se, 0.05),
+            ResidualBlock(w, w * 2, 2, 0.05),
+            ResidualBlock(w * 2, w * 2, 1, 0.05),
         )
         self.stage3 = nn.Sequential(
-            ResidualBlock(w * 2, w * 4, 2, use_se, 0.1),
-            ResidualBlock(w * 4, w * 4, 1, use_se, 0.1),
+            ResidualBlock(w * 2, w * 4, 2, 0.1),
+            ResidualBlock(w * 4, w * 4, 1, 0.1),
         )
         self.pool = nn.AdaptiveAvgPool2d(1)
         self.maxpool = nn.AdaptiveMaxPool2d(1)
