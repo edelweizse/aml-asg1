@@ -1,0 +1,6 @@
+date,part,exp,model,hyperparams,val_acc,test_acc,time_s,notes
+2026-12-22 12:14:44,B1,split_gap_track,Numpy-MLP-H110,"{""dropout"": 0.15, ""epochs"": 20, ""lr"": 0.0025, ""opt"": ""adam"", ""reg"": 0.0005, ""seed"": 3041}",0.8758,,4.18,best epoch=19
+2026-12-22 12:14:49,B1,split_gap_random,Numpy-MLP-H110,"{""dropout"": 0.15, ""epochs"": 20, ""lr"": 0.0025, ""opt"": ""adam"", ""reg"": 0.0005, ""seed"": 3041}",0.9839,,4.06,best epoch=20
+2026-12-22 12:14:58,B1,b1_mlp_sgd_mom,Numpy-MLP-H110,"{""dropout"": 0.15, ""epochs"": 60, ""lr"": 0.05, ""opt"": ""sgd"", ""reg"": 0.0005, ""seed"": 3041}",0.8839,,9.03,best epoch=60
+2026-12-22 12:15:09,B1,b1_mlp_adam_cos,Numpy-MLP-H110,"{""dropout"": 0.15, ""epochs"": 60, ""lr"": 0.0025, ""opt"": ""adam"", ""reg"": 0.0005, ""seed"": 3041}",0.8811,,11.70,best epoch=59
+2026-12-22 12:15:09,B1,b1_mlp_final,Numpy-MLP-H110,"{""seed"": 3041}",0.8839,0.8584,9.03,Final B1 test >= 82% target
