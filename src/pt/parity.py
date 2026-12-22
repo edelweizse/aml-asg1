@@ -3,26 +3,12 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .config import HIDDEN_SIZE, NUM_CLASSES, SEED
-from .nn.layers import BatchNorm1d as NPBatchNorm1d
-from .nn.layers import Dropout as NPDropout
-from .nn.layers import FullyConnected as NPFullyConnected
-from .nn.layers import ReLU as NPReLU
-from .nn.model import Sequential as NPSequential
-
-def get_device() -> torch.device:
-    if torch.backends.mps.is_available():
-        return torch.device("mps")
-    elif torch.cuda.is_available():
-        return torch.device("cuda")
-    else:
-        return torch.device("cpu")
-
-def seed_everything(seed: int = SEED):
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
+from ..config import HIDDEN_SIZE, NUM_CLASSES, SEED
+from ..nn.layers import BatchNorm1d as NPBatchNorm1d
+from ..nn.layers import Dropout as NPDropout
+from ..nn.layers import FullyConnected as NPFullyConnected
+from ..nn.layers import ReLU as NPReLU
+from ..nn.model import Sequential as NPSequential
 
 class TorchB1MLP(nn.Module):
     """Exact PyTorch replica of B1: FC(H)->BN->ReLU->Dropout->FC(H)->BN->ReLU->FC(N)."""
