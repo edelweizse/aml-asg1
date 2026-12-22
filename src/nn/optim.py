@@ -31,7 +31,7 @@ class SGD(Optimizer):
         self.v = [np.zeros_like(p.value) for p in self.params]
 
     def step(self) -> None:
-        for p, v in zip(self.params, self.v):
+        for p, v in zip(self.params, self.v, strict=True):
             if self.momentum > 0.0:
                 v *= self.momentum
                 v += p.grad
@@ -59,7 +59,7 @@ class Adam(Optimizer):
         self.t += 1
         bc1 = 1.0 - self.beta1**self.t
         bc2 = 1.0 - self.beta2**self.t
-        for p, m, v in zip(self.params, self.m, self.v):
+        for p, m, v in zip(self.params, self.m, self.v, strict=True):
             m *= self.beta1
             m += (1.0 - self.beta1) * p.grad
             v *= self.beta2

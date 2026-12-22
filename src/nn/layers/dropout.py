@@ -11,12 +11,10 @@ class Dropout(Layer):
         self.p = float(p)
         self.rng = rng if rng is not None else np.random.default_rng()
         self.fixed_mask: np.ndarray | None = None
-        self.last_mask: np.ndarray | None = None
         self._scaled_mask: np.ndarray | None = None
 
     def forward(self, x: np.ndarray) -> np.ndarray:
         if not self.training or self.p == 0.0:
-            self.last_mask = None
             self._scaled_mask = None
             return x
 
@@ -26,7 +24,6 @@ class Dropout(Layer):
         else:
             mask = (self.rng.random(x.shape) >= self.p).astype(x.dtype)
 
-        self.last_mask = mask
         self._scaled_mask = mask / keep_prob
         return x * self._scaled_mask
 
