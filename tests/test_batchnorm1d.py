@@ -2,7 +2,7 @@ import numpy as np
 
 from src.config import SEED
 from src.nn.gradcheck import check_layer_grads
-from src.nn.layers.batchnorm1d import BatchNorm1d
+from src.nn.layers import BatchNorm1d
 
 
 def test_bn1d_train_eval_gradcheck():

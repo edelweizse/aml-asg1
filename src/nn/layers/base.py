@@ -18,6 +18,10 @@ class Layer:
     def params(self) -> dict[str, Param]:
         return {}
 
+    def buffers(self) -> dict[str, np.ndarray]:
+        """Non-learnable state (e.g. BatchNorm running stats)"""
+        return {}
+
     def weight_params(self) -> list[Param]:
         """Weights subject to L2"""
         return []
