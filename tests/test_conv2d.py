@@ -3,10 +3,19 @@ import torch
 import torch.nn.functional as F
 
 from src.config import SEED
+from src.nn.gradcheck import check_layer_grads
 from src.nn.layers import Conv2d
 
 
-def test_conv2d_gradcheck_stride1_and_2():
+def test_conv2d_gradcheck():
+    rng = np.random.default_rng(SEED)
+    x = rng.normal(size=(2, 3, 7, 7))
+    for k, s, p in [(3, 1, 1), (3, 2, 1), (5, 2, 2)]:
+        res = check_layer_grads(Conv2d(3, 4, k, s, p, rng), x, rng=rng)
+        assert all(rel < 1e-5 for rel, _ in res.values())
+
+
+def test_conv2d_matches_torch():
     rng = np.random.default_rng(SEED)
     x_np = rng.normal(size=(4, 5, 11, 11)).astype(np.float64)
     for k, s, p in [(3, 1, 1), (3, 2, 1), (5, 2, 2)]:
