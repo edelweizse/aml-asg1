@@ -38,6 +38,23 @@ class Sequential:
                 out[f"{i}_{layer.__class__.__name__}.{pname}"] = p
         return out
 
+    def named_buffers(self) -> dict[str, np.ndarray]:
+        return {
+            f"{i}_{layer.__class__.__name__}.{bname}": b
+            for i, layer in enumerate(self.layers)
+            for bname, b in layer.buffers().items()
+        }
+
+    def state_dict(self) -> dict[str, np.ndarray]:
+        """Copies of all params and buffers"""
+        params = {name: p.value for name, p in self.named_params().items()}
+        return {name: arr.copy() for name, arr in (params | self.named_buffers()).items()}
+
+    def load_state_dict(self, state: dict[str, np.ndarray]) -> None:
+        params = {name: p.value for name, p in self.named_params().items()}
+        for name, arr in (params | self.named_buffers()).items():
+            arr[:] = state[name]
+
     def params(self) -> list[Param]:
         return list(self.named_params().values())
 
@@ -74,6 +91,6 @@ class Sequential:
             loss, _ = softmax_with_cross_entropy(logits, yb)
             loss_sum += loss * xb.shape[0]
             correct += int(np.sum(np.argmax(logits, axis=1) == yb))
-        for l, m in zip(self.layers, was_training):
+        for l, m in zip(self.layers, was_training, strict=True):
             l.training = m
         return loss_sum / n, correct / n
