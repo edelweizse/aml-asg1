@@ -7,9 +7,9 @@ Traffic sign classification on [GTSRB](https://benchmark.ini.rub.de/gtsrb_news.h
 | Part | Model | Val | Test | Target |
 | :--- | :--- | :---: | :---: | :---: |
 | B1 | NumPy MLP, 2 × 110 hidden | 88.39% | **85.84%** | ≥ 82% |
-| B2 | NumPy CNN, 32-64-128 + FC256 | 96.38% | **96.42%** | ≥ 92% |
-| B3 | PyTorch STN multi-scale net, TTA | 99.34% | **99.27%** | > 98.84% (human) |
-| B3 | STN multi-scale + ResNet ensemble, TTA | 99.62% | **99.31%** | > 98.84% (human) |
+| B2 | NumPy CNN, 32-64-128 + FC256 | 96.38% | **96.42%** | ≥ 90% |
+| B3 | PyTorch STN multi-scale net, TTA | 99.34% | **99.27%** | ≥ 98.85% |
+| B3 | STN multi-scale + ResNet ensemble, TTA | 99.62% | **99.31%** | ≥ 98.85% |
 | B3 | STN multi-scale, class-weighted loss, TTA, 3 seeds | — | **99.60 ± 0.06%** | — |
 
 Without class weighting, the STN multi-scale net scores 99.40 ± 0.12% on test over the same three seeds. Part C of the notebook has the full conclusions, limitations and bugs found.

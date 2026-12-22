@@ -39,9 +39,9 @@ def test_exact_region_count_on_known_lines():
     # x=0, y=0, x+y=1: general position -> 7 regions
     model.layers[0].W.value[:] = [[1.0, 0.0, 1.0], [0.0, 1.0, 1.0]]
     model.layers[0].b.value[:] = [0.0, 0.0, -1.0]
-    assert count_shallow_regions_exact(model, (-3.0, 3.0), (-3.0, 3.0)) == 7
+    assert count_shallow_regions_exact(model, (-3.0, 3.0), (-3.0, 3.0)) == (7, 3)
     # small box off the crossings: only x=0 passes through
-    assert count_shallow_regions_exact(model, (-0.1, 0.1), (0.2, 0.4)) == 2
+    assert count_shallow_regions_exact(model, (-0.1, 0.1), (0.2, 0.4)) == (2, 1)
 
 
 def test_run_exps_short_training_and_exact_bounds_grid():
@@ -49,5 +49,7 @@ def test_run_exps_short_training_and_exact_bounds_grid():
     for r in results:
         assert r.epoch_snapshots == [0, 1, 5, 6]
         assert len(r.region_counts) == len(r.train_accs) == 4
-        if r.exact_regions is not None:
-            assert r.region_counts[-1] <= r.exact_regions <= shallow_zaslavsky_bound(r.hidden_dims[0])
+        if r.exact_counts is not None:
+            bound = shallow_zaslavsky_bound(r.hidden_dims[0])
+            assert all(g <= e <= bound for g, e in zip(r.region_counts, r.exact_counts, strict=True))
+            assert r.exact_counts[0] == 2 * r.hidden_dims[0]  # zero bias: all lines through the origin
