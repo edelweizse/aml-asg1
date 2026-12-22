@@ -1,6 +1,9 @@
 import numpy as np
+import pytest
 
-from src.nn.gradcheck import numerical_grad, rel_err
+from src.nn.gradcheck import check_layer_grads, check_model_grads, numerical_grad, rel_err
+from src.nn.layers import FullyConnected, ReLU
+from src.nn.model import Sequential
 from src.nn.param import Param
 
 
@@ -28,3 +31,18 @@ def test_numercal_grad_on_coupled_qudr_and_no_mut():
     assert np.array_equal(x, x_orig), "numerical_grad should not mutate input"
     rel, _ = rel_err(analytic, numeric)
     assert rel < 1e-9
+
+
+class _NaNBackward(ReLU):
+    def backward(self, dout):
+        return super().backward(dout) * np.nan
+
+
+def test_gradcheck_rejects_nan_grads():
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(6, 5))
+    with pytest.raises(AssertionError):
+        check_layer_grads(_NaNBackward(), x, rng=rng)
+    model = Sequential([FullyConnected(5, 4, rng), _NaNBackward(), FullyConnected(4, 3, rng)])
+    with pytest.raises(AssertionError):
+        check_model_grads(model, x, rng.integers(0, 3, size=(6,)))
