@@ -1,5 +1,6 @@
 import numpy as np
 
+
 class Param:
     """Learnable parameter with gradient tracking."""
 

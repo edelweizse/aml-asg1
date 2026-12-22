@@ -1,12 +1,12 @@
 from .base import Layer
-from .fc import FullyConnected
-from .relu import ReLU
-from .dropout import Dropout
 from .batchnorm1d import BatchNorm1d
-from .conv2d import Conv2d
-from .maxpool2d import MaxPool2d
 from .batchnorm2d import BatchNorm2d
+from .conv2d import Conv2d
+from .dropout import Dropout
+from .fc import FullyConnected
 from .flatten import Flatten
+from .maxpool2d import MaxPool2d
+from .relu import ReLU
 
 __all__ = [
     "Layer",
@@ -18,4 +18,4 @@ __all__ = [
     "MaxPool2d",
     "BatchNorm2d",
     "Flatten",
-    ]
+]

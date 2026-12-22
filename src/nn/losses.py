@@ -1,12 +1,11 @@
-from typing import Iterable
+from collections.abc import Iterable
+
 import numpy as np
 
 from .param import Param
 
-def softmax_with_cross_entropy(
-    logits: np.ndarray,
-    targets: np.ndarray
-) -> tuple[float, np.ndarray]:
+
+def softmax_with_cross_entropy(logits: np.ndarray, targets: np.ndarray) -> tuple[float, np.ndarray]:
     """Mean cross-entropy loss and gradient dL/d(logits) of shape (N, C).
 
     Args:
@@ -27,10 +26,8 @@ def softmax_with_cross_entropy(
     dlogits /= n
     return loss, dlogits
 
-def l2_regularization(
-    params: Iterable[Param],
-    reg_strength: float
-) -> float:
+
+def l2_regularization(params: Iterable[Param], reg_strength: float) -> float:
     """L2 regularization loss and gradient for a list of parameters.
 
     Args:
@@ -42,6 +39,6 @@ def l2_regularization(
 
     reg_loss = 0.0
     for p in params:
-        reg_loss += 0.5 * reg_strength * float(np.sum(p.value ** 2))
+        reg_loss += 0.5 * reg_strength * float(np.sum(p.value**2))
         p.grad += reg_strength * p.value
     return reg_loss

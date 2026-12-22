@@ -10,14 +10,16 @@ from ..nn.layers import FullyConnected as NPFullyConnected
 from ..nn.layers import ReLU as NPReLU
 from ..nn.model import Sequential as NPSequential
 
+
 class TorchB1MLP(nn.Module):
     """Exact PyTorch replica of B1: FC(H)->BN->ReLU->Dropout->FC(H)->BN->ReLU->FC(N)."""
+
     def __init__(
-            self,
-            in_dim: int = 3*32*32,
-            hidden_dim: int = HIDDEN_SIZE,
-            num_classes: int = NUM_CLASSES,
-            dropout_p: float = 0.2
+        self,
+        in_dim: int = 3 * 32 * 32,
+        hidden_dim: int = HIDDEN_SIZE,
+        num_classes: int = NUM_CLASSES,
+        dropout_p: float = 0.2,
     ) -> None:
         super().__init__()
         self.fc1 = nn.Linear(in_dim, hidden_dim)
@@ -27,11 +29,7 @@ class TorchB1MLP(nn.Module):
         self.fc3 = nn.Linear(hidden_dim, num_classes)
         self.dropout_p = float(dropout_p)
 
-    def forward(
-            self,
-            x: torch.Tensor,
-            dropout_mask: torch.Tensor | None = None
-    ) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, dropout_mask: torch.Tensor | None = None) -> torch.Tensor:
         h = F.relu(self.bn1(self.fc1(x)))
         if self.training and self.dropout_p > 0.0:
             if dropout_mask is not None:
@@ -41,14 +39,15 @@ class TorchB1MLP(nn.Module):
         h = F.relu(self.bn2(self.fc2(h)))
         return self.fc3(h)
 
+
 def verify_b1_numpy_vs_pytorch(
-        seed: int = SEED,
-        in_dim: int = 3*32*32,
-        hidden_dim: int = HIDDEN_SIZE,
-        num_classes: int = NUM_CLASSES,
-        batch_size: int = 16,
-        dropout_p: float = 0.2,
-        reg_strength: float = 1e-3
+    seed: int = SEED,
+    in_dim: int = 3 * 32 * 32,
+    hidden_dim: int = HIDDEN_SIZE,
+    num_classes: int = NUM_CLASSES,
+    batch_size: int = 16,
+    dropout_p: float = 0.2,
+    reg_strength: float = 1e-3,
 ) -> dict[str, float]:
     rng = np.random.default_rng(seed)
     fc1_np = NPFullyConnected(in_dim, hidden_dim, rng=rng, dtype=np.float64)
@@ -88,10 +87,10 @@ def verify_b1_numpy_vs_pytorch(
 
     pt_logits = pt_model(torch.from_numpy(x_np), dropout_mask=torch.from_numpy(fixed_mask))
     pt_ce = F.cross_entropy(pt_logits, torch.from_numpy(y_np))
-    pt_l2 = 0.5 * reg_strength * (
-        pt_model.fc1.weight.pow(2).sum() +
-        pt_model.fc2.weight.pow(2).sum() +
-        pt_model.fc3.weight.pow(2).sum()
+    pt_l2 = (
+        0.5
+        * reg_strength
+        * (pt_model.fc1.weight.pow(2).sum() + pt_model.fc2.weight.pow(2).sum() + pt_model.fc3.weight.pow(2).sum())
     )
     pt_loss = pt_ce + pt_l2
     pt_loss.backward()

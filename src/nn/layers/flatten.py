@@ -2,8 +2,10 @@ import numpy as np
 
 from .base import Layer
 
+
 class Flatten(Layer):
     """Flatten spatial/channel dimensions (N, ...) -> (N, -1)."""
+
     def __init__(self) -> None:
         super().__init__()
         self._in_shape: tuple[int, ...] | None = None

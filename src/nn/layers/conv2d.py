@@ -5,16 +5,17 @@ from numpy.lib.stride_tricks import sliding_window_view
 from ..param import Param
 from .base import Layer
 
+
 class Conv2d(Layer):
     def __init__(
-            self,
-            in_channels: int,
-            out_channels:int,
-            kernel_size: int | tuple[int, int],
-            stride: int = 1,
-            padding: int = 0,
-            rng: np.random.Generator | None = None,
-            dtype: npt.DTypeLike = np.float64
+        self,
+        in_channels: int,
+        out_channels: int,
+        kernel_size: int | tuple[int, int],
+        stride: int = 1,
+        padding: int = 0,
+        rng: np.random.Generator | None = None,
+        dtype: npt.DTypeLike = np.float64,
     ) -> None:
         super().__init__()
         self.in_channels = in_channels
@@ -37,7 +38,9 @@ class Conv2d(Layer):
 
         x_pad = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad))) if pad > 0 else x
         windows = sliding_window_view(x_pad, (self.kH, self.kW), axis=(2, 3))[:, :, ::s, ::s, :, :]
-        cols = np.ascontiguousarray(windows.transpose(0, 2, 3, 1, 4, 5)).reshape(n * h_out * w_out, c_in * self.kH * self.kW)
+        cols = np.ascontiguousarray(windows.transpose(0, 2, 3, 1, 4, 5)).reshape(
+            n * h_out * w_out, c_in * self.kH * self.kW
+        )
 
         w_flat = self.W.value.reshape(self.out_channels, -1)
         out = (cols @ w_flat.T + self.b.value).reshape(n, h_out, w_out, self.out_channels).transpose(0, 3, 1, 2)
@@ -59,11 +62,11 @@ class Conv2d(Layer):
         dx_pad = np.zeros((n, c_in, h + 2 * pad, w + 2 * pad), dtype=dout.dtype)
         for kh in range(self.kH):
             for kw in range(self.kW):
-                dx_pad[:, :, kh:kh + s * h_out:s, kw:kw + w_out * s:s] += dcols[:, :, :, :, kh, kw]
+                dx_pad[:, :, kh : kh + s * h_out : s, kw : kw + w_out * s : s] += dcols[:, :, :, :, kh, kw]
         return dx_pad[:, :, pad:-pad, pad:-pad] if pad > 0 else dx_pad
 
     def params(self) -> dict[str, Param]:
-        return {'W': self.W, 'b': self.b}
+        return {"W": self.W, "b": self.b}
 
     def weight_params(self) -> list[Param]:
         return [self.W]

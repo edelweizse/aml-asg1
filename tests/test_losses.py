@@ -1,9 +1,10 @@
 import numpy as np
 
 from src.config import SEED
-from src.nn.param import Param
-from src.nn.losses import softmax_with_cross_entropy, l2_regularization
 from src.nn.gradcheck import numerical_grad, rel_err
+from src.nn.losses import l2_regularization, softmax_with_cross_entropy
+from src.nn.param import Param
+
 
 def test_softmax_ce_gradcheck():
     rng = np.random.default_rng(SEED)
@@ -11,11 +12,10 @@ def test_softmax_ce_gradcheck():
     targets = rng.integers(0, 7, size=(8,))
 
     _, dlogits = softmax_with_cross_entropy(logits, targets)
-    num_dlogits = numerical_grad(
-        lambda: softmax_with_cross_entropy(logits, targets)[0], logits
-    )
+    num_dlogits = numerical_grad(lambda: softmax_with_cross_entropy(logits, targets)[0], logits)
     rel, _ = rel_err(dlogits, num_dlogits)
     assert rel < 1e-5
+
 
 def test_softmax_ce_num_stability():
     rng = np.random.default_rng(SEED)
@@ -30,6 +30,7 @@ def test_softmax_ce_num_stability():
     assert np.isclose(loss, loss_ref, atol=1e-12)
     assert np.allclose(dlogits, dlogits_ref, atol=1e-12)
 
+
 def test_l2_regularization_gradcheck():
     rng = np.random.default_rng(SEED)
     p = Param(rng.normal(size=(5, 3)))
@@ -41,7 +42,7 @@ def test_l2_regularization_gradcheck():
 
     def loss_only() -> float:
         p.zero_grad()
-        return 0.5 * reg_strength * float(np.sum(p.value ** 2))
+        return 0.5 * reg_strength * float(np.sum(p.value**2))
 
     numeric = numerical_grad(loss_only, p.value)
     rel, _ = rel_err(analytic_grad, numeric)

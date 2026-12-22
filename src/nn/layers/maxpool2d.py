@@ -1,13 +1,16 @@
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+
 from .base import Layer
+
 
 class MaxPool2d(Layer):
     """Vectorised 2D Max Pooling layer (fast non-overlapping path + overlapping sliding-window path)."""
+
     def __init__(
-            self,
-            kernel_size: int | tuple[int, int],
-            stride: int | tuple[int, int] | None = None,
+        self,
+        kernel_size: int | tuple[int, int],
+        stride: int | tuple[int, int] | None = None,
     ) -> None:
         super().__init__()
         if isinstance(kernel_size, int):
@@ -29,20 +32,15 @@ class MaxPool2d(Layer):
         h_out = (h - self.kH) // self.sH + 1
         w_out = (w - self.kW) // self.sW + 1
 
-        fast_non_overlap = (
-            self.sH == self.kH
-            and self.sW == self.kW
-            and h_out * self.kH == h
-            and w_out * self.kW == w
-        )
+        fast_non_overlap = self.sH == self.kH and self.sW == self.kW and h_out * self.kH == h and w_out * self.kW == w
 
         if fast_non_overlap:
-            reshaped = x.reshape(n, c, h_out, self.kH, w_out, self.kW).transpose(0,1,2,4,3,5)
+            reshaped = x.reshape(n, c, h_out, self.kH, w_out, self.kW).transpose(0, 1, 2, 4, 3, 5)
             flat = reshaped.reshape(n, c, h_out, w_out, self.kH * self.kW)
         else:
-            windows = sliding_window_view(x, (self.kH, self.kW), axis=(2,3))[:,:,::self.sH,::self.sW,:,:]
+            windows = sliding_window_view(x, (self.kH, self.kW), axis=(2, 3))[:, :, :: self.sH, :: self.sW, :, :]
             flat = windows.reshape(n, c, h_out, w_out, self.kH * self.kW)
-        
+
         argmax = np.argmax(flat, axis=-1)
         out = np.take_along_axis(flat, argmax[..., None], axis=-1)[..., 0]
         self._cache = ((n, c, h, w), argmax, h_out, w_out, fast_non_overlap)
@@ -58,14 +56,12 @@ class MaxPool2d(Layer):
         dwindows = dflat.reshape(n, c, h_out, w_out, self.kH, self.kW)
 
         if fast_non_overlap:
-            return dwindows.transpose(0,1,2,4,3,5).reshape(n,c,h,w)
-        
+            return dwindows.transpose(0, 1, 2, 4, 3, 5).reshape(n, c, h, w)
+
         dx = np.zeros(x_shape, dtype=dout.dtype)
         for kh in range(self.kH):
             h_end = kh + self.sH * h_out
             for kw in range(self.kW):
                 w_end = kw + self.sW * w_out
-                dx[:,:,kh:h_end:self.sH,kw:w_end:self.sW] += dwindows[:,:,:,:,kh,kw]
+                dx[:, :, kh : h_end : self.sH, kw : w_end : self.sW] += dwindows[:, :, :, :, kh, kw]
         return dx
-
-    

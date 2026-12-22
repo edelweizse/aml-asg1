@@ -1,8 +1,9 @@
 import numpy as np
 
 from src.config import SEED
-from src.nn.layers.fc import FullyConnected
 from src.nn.gradcheck import check_layer_grads
+from src.nn.layers.fc import FullyConnected
+
 
 def test_fc_forward_exact():
     fc = FullyConnected(2, 2, rng=np.random.default_rng(SEED))
@@ -13,6 +14,7 @@ def test_fc_forward_exact():
     out = fc.forward(x)
     assert out.shape == (3, 2)
     assert np.allclose(out, x @ fc.W.value + fc.b.value)
+
 
 def test_fc_acc_grads_until_zero():
     rng = np.random.default_rng(SEED)
@@ -29,6 +31,7 @@ def test_fc_acc_grads_until_zero():
     assert np.allclose(fc.W.grad, 2.0 * dW1)
     assert np.allclose(fc.b.grad, 2.0 * db1)
 
+
 def test_fc_gradcheck():
     rng = np.random.default_rng(SEED)
     fc = FullyConnected(8, 5, rng=rng, dtype=np.float64)
@@ -36,6 +39,7 @@ def test_fc_gradcheck():
     res = check_layer_grads(fc, x, rng=rng)
     for name, (rel, _) in res.items():
         assert rel < 1e-5, f"FC.{name} failed: rel={rel:.2e}"
+
 
 def test_fc_weight_params_exc_bias():
     fc = FullyConnected(4, 3)

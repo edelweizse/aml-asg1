@@ -12,6 +12,7 @@ from ..exp_log import log_exp
 from .augment import gpu_augment_batch
 from .utils import compute_channel_mean_std, get_device, seed_everything
 
+
 @dataclass
 class PyTorchTrainResult:
     exp: str
@@ -25,6 +26,7 @@ class PyTorchTrainResult:
     val_losses: list[float]
     val_accs: list[float]
 
+
 @torch.no_grad()
 def predict_logits(
     model: nn.Module,
@@ -33,41 +35,34 @@ def predict_logits(
     std: tuple[float, ...],
     batch_size: int = 256,
     device: torch.device | None = None,
-    use_tta: bool = False
+    use_tta: bool = False,
 ) -> np.ndarray:
     """Compute logits on (N, 32, 32, 3) uint8 images, optionally with 5-view deterministic TTA."""
     device = device if device is not None else get_device()
     model.eval()
-    x_all = torch.from_numpy(np.ascontiguousarray(images_hwc.transpose(0,3,1,2)))
-    mean_t = torch.tensor(mean, dtype=torch.float32, device=device).view(1,3,1,1)
-    std_t = torch.tensor(std, dtype=torch.float32, device=device).view(1,3,1,1)
+    x_all = torch.from_numpy(np.ascontiguousarray(images_hwc.transpose(0, 3, 1, 2)))
+    mean_t = torch.tensor(mean, dtype=torch.float32, device=device).view(1, 3, 1, 1)
+    std_t = torch.tensor(std, dtype=torch.float32, device=device).view(1, 3, 1, 1)
 
     all_logits: list[np.ndarray] = []
     for s in range(0, x_all.shape[0], batch_size):
-        x_raw = x_all[s:s+batch_size].to(device=device, dtype=torch.float32) / 255.0
+        x_raw = x_all[s : s + batch_size].to(device=device, dtype=torch.float32) / 255.0
         xb = (x_raw - mean_t) / std_t
         logits = model(xb)
         if use_tta:
             lsum = logits.clone()
-            lsum += model(F.interpolate(
-                xb[:,:,2:30,2:30],
-                size=(32, 32),
-                mode='bilinear',
-                align_corners=False
-            ))
-            lsum += model(F.interpolate(F.pad(
-                xb,
-                (2, 2, 2, 2),
-                mode="replicate"),
-                size=(32, 32),
-                mode="bilinear",
-                align_corners=False
-            ))
+            lsum += model(F.interpolate(xb[:, :, 2:30, 2:30], size=(32, 32), mode="bilinear", align_corners=False))
+            lsum += model(
+                F.interpolate(
+                    F.pad(xb, (2, 2, 2, 2), mode="replicate"), size=(32, 32), mode="bilinear", align_corners=False
+                )
+            )
             lsum += model((torch.clamp(x_raw * 1.15, 0.0, 1.0) - mean_t) / std_t)
             lsum += model((torch.clamp(x_raw * 0.85, 0.0, 1.0) - mean_t) / std_t)
             logits = lsum / 5.0
         all_logits.append(logits.cpu().numpy())
     return np.concatenate(all_logits, axis=0)
+
 
 def train_model(
     model: nn.Module,
@@ -188,15 +183,28 @@ def train_model(
             exp_name,
             model_name,
             {
-                "epochs": epochs, "lr": lr, "wd": weight_decay, "aug": augment,
-                "strong_aug": strong_augment, "ls": label_smoothing,
-                "cw_pow": class_weight_power, "seed": seed,
+                "epochs": epochs,
+                "lr": lr,
+                "wd": weight_decay,
+                "aug": augment,
+                "strong_aug": strong_augment,
+                "ls": label_smoothing,
+                "cw_pow": class_weight_power,
+                "seed": seed,
             },
             val_acc=best_acc,
             time_s=dt,
             notes=f"best_ep={best_ep}, dev={device.type}",
         )
     return PyTorchTrainResult(
-        exp_name, model_name, model, best_acc, best_ep, dt,
-        tr_losses, tr_accs, va_losses, va_accs,
+        exp_name,
+        model_name,
+        model,
+        best_acc,
+        best_ep,
+        dt,
+        tr_losses,
+        tr_accs,
+        va_losses,
+        va_accs,
     )

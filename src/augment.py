@@ -1,15 +1,16 @@
 import numpy as np
 
+
 def augment_batch_nchw(
-        x: np.ndarray,
-        rng: np.random.Generator | None = None,
-        max_shift: int = 2,
-        max_rot_deg: float = 15.0,
-        scale_range: tuple[float, float] = (0.88, 1.12),
-        brightness_jitter: float = 0.25,
-        contrast_jitter: float = 0.25,
-        p_affine: float = 0.85,
-        p_color: float = 0.85,
+    x: np.ndarray,
+    rng: np.random.Generator | None = None,
+    max_shift: int = 2,
+    max_rot_deg: float = 15.0,
+    scale_range: tuple[float, float] = (0.88, 1.12),
+    brightness_jitter: float = 0.25,
+    contrast_jitter: float = 0.25,
+    p_affine: float = 0.85,
+    p_color: float = 0.85,
 ) -> np.ndarray:
     """Fast vectorised affine (rotation + zoom + translation) + photometric jitter."""
     out = x.copy()
@@ -31,11 +32,7 @@ def augment_batch_nchw(
             sin_a = (np.sin(angles) / scales)[:, None, None]
 
             cy, cx = (h - 1) / 2, (w - 1) / 2
-            yy, xx = np.meshgrid(
-                np.arange(h, dtype=np.float32),
-                np.arange(w, dtype=np.float32),
-                indexing='ij'
-            )
+            yy, xx = np.meshgrid(np.arange(h, dtype=np.float32), np.arange(w, dtype=np.float32), indexing="ij")
             dy = yy[None, :, :] - cy - ty[:, None, None]
             dx = xx[None, :, :] - cx - tx[:, None, None]
 
@@ -57,12 +54,7 @@ def augment_batch_nchw(
             ic = out[b_idx, c_idx, y1[:, None, :, :], x0[:, None, :, :]]
             id_ = out[b_idx, c_idx, y1[:, None, :, :], x1[:, None, :, :]]
 
-            out[idx] = (
-                ia * (1.0 - wx) * (1.0 - wy)
-                + ib * wx * (1.0 - wy)
-                + ic * (1.0 - wx) * wy
-                + id_ * wx * wy
-            )
+            out[idx] = ia * (1.0 - wx) * (1.0 - wy) + ib * wx * (1.0 - wy) + ic * (1.0 - wx) * wy + id_ * wx * wy
 
     if p_color > 0.0:
         apply_col = rng.random(n) < p_color
@@ -71,7 +63,7 @@ def augment_batch_nchw(
             m = idx.shape[0]
             alpha = rng.uniform(1.0 - contrast_jitter, 1.0 + contrast_jitter, size=(m, 1, 1, 1)).astype(out.dtype)
             beta = rng.uniform(-brightness_jitter, brightness_jitter, size=(m, 1, 1, 1)).astype(out.dtype)
-            mean = np.mean(out[idx], axis=(2,3), keepdims=True)
+            mean = np.mean(out[idx], axis=(2, 3), keepdims=True)
             out[idx] = (out[idx] - mean) * alpha + mean + beta
 
     return out

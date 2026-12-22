@@ -1,6 +1,8 @@
 import numpy as np
-from src.nn.param import Param
+
 from src.nn.gradcheck import numerical_grad, rel_err
+from src.nn.param import Param
+
 
 def test_param_accums_and_zeros_in_place():
     p = Param(np.array([1.0, 2.0]))
@@ -10,6 +12,7 @@ def test_param_accums_and_zeros_in_place():
     p.zero_grad()
     assert np.all(p.grad == 0.0)
     assert p.grad is grad_ref  # ensure zero_grad does not create a new array
+
 
 def test_numercal_grad_on_coupled_qudr_and_no_mut():
     # f(x) = x0*x1 + 2*x1^2 + x2*x0

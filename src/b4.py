@@ -12,6 +12,7 @@ from .nn.layers import FullyConnected, Layer, ReLU
 from .nn.model import Sequential
 from .nn.optim import Adam
 
+
 @dataclass
 class ModelResult:
     name: str
@@ -28,12 +29,8 @@ class ModelResult:
     yy: np.ndarray
     time_s: float
 
-def build_relu_mlp(
-        hidden_dims: list[int],
-        seed: int = SEED,
-        in_dim: int = 2,
-        out_dim: int = 2
-) -> Sequential:
+
+def build_relu_mlp(hidden_dims: list[int], seed: int = SEED, in_dim: int = 2, out_dim: int = 2) -> Sequential:
     rng = np.random.default_rng(seed)
     layers: list[Layer] = []
     prev = in_dim
@@ -44,9 +41,10 @@ def build_relu_mlp(
     layers.append(FullyConnected(prev, out_dim, rng, np.float64))
     return Sequential(layers)
 
+
 def get_act_patterns_and_logits(
-        model: Sequential,
-        grid_points: np.ndarray,
+    model: Sequential,
+    grid_points: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     h = grid_points
     patterns: list[np.ndarray] = []
@@ -56,9 +54,9 @@ def get_act_patterns_and_logits(
             patterns.append((h > 0).astype(np.int8))
     return np.concatenate(patterns, axis=1), h
 
+
 def count_linear_regions(
-        model: Sequential,
-        grid_points: np.ndarray
+    model: Sequential, grid_points: np.ndarray
 ) -> tuple[int, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     all_bits, logits = get_act_patterns_and_logits(model, grid_points)
     packed = np.packbits(all_bits, axis=1)
@@ -66,10 +64,8 @@ def count_linear_regions(
     unique_bits = all_bits[first_idx]
     return int(unique_bits.shape[0]), inverse, logits, all_bits, unique_bits
 
-def compute_region_affine(
-        model: Sequential,
-        activation_bits: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
+
+def compute_region_affine(model: Sequential, activation_bits: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     first_fc = model.layers[0]
     assert isinstance(first_fc, FullyConnected)
     in_dim = first_fc.W.value.shape[0]
@@ -83,17 +79,18 @@ def compute_region_affine(
             W, b = layer.W.value, layer.b.value
             A = W.T @ A
             c = W.T @ c + b
-            if idx+1 < len(model.layers) and isinstance(model.layers[idx+1], ReLU):
+            if idx + 1 < len(model.layers) and isinstance(model.layers[idx + 1], ReLU):
                 width = W.shape[1]
-                mask = activation_bits[bit_offset:bit_offset+width].astype(np.float64)
+                mask = activation_bits[bit_offset : bit_offset + width].astype(np.float64)
                 bit_offset += width
                 A = mask[:, None] * A
                 c = mask * c
     return A, c
 
+
 def verify_region_affine(
-        result: ModelResult,
-        min_points: int = 50,
+    result: ModelResult,
+    min_points: int = 50,
 ) -> dict[str, Any]:
     region_ids = result.final_region_map.ravel()
     counts = np.bincount(region_ids)
@@ -124,16 +121,18 @@ def verify_region_affine(
         "max_abs_diff": max_diff,
     }
 
+
 def shallow_zaslavsky_bound(width: int, in_dim: int = 2) -> int:
     return sum(comb(width, k) for k in range(in_dim + 1))
 
+
 def run_exps(
-        seed: int = SEED,
-        grid_res: int = 400,
-        total_epochs: int = 200,
-        lr: float = 2e-2,
-        batch_size: int = 64,
-        log_csv: bool = True
+    seed: int = SEED,
+    grid_res: int = 400,
+    total_epochs: int = 200,
+    lr: float = 2e-2,
+    batch_size: int = 64,
+    log_csv: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, list[ModelResult]]:
     X_raw, y_raw = make_moons(n_samples=1000, noise=0.2, random_state=seed)
     X = X_raw.astype(np.float64)
@@ -171,7 +170,7 @@ def run_exps(
         for epoch in range(1, total_epochs + 1):
             perm = rng.permutation(len(X))
             for s in range(0, len(X), batch_size):
-                idx = perm[s:s + batch_size]
+                idx = perm[s : s + batch_size]
                 model.compute_loss_and_grads(X[idx], y[idx], 1e-4)
                 optim.step()
 
@@ -191,9 +190,21 @@ def run_exps(
                 time_s=elapsed,
                 notes=f"regions@epochs{snapshot_epochs}={region_counts}",
             )
-        results.append(ModelResult(
-            name, hidden_dims, model, list(snapshot_epochs), region_counts, train_accs,
-            region_ids.reshape(grid_res, grid_res), logits_grid, all_bits, unique_bits,
-            xx, yy, elapsed,
-        ))
+        results.append(
+            ModelResult(
+                name,
+                hidden_dims,
+                model,
+                list(snapshot_epochs),
+                region_counts,
+                train_accs,
+                region_ids.reshape(grid_res, grid_res),
+                logits_grid,
+                all_bits,
+                unique_bits,
+                xx,
+                yy,
+                elapsed,
+            )
+        )
     return X, y, results

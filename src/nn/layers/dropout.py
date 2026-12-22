@@ -1,12 +1,10 @@
 import numpy as np
+
 from .base import Layer
 
+
 class Dropout(Layer):
-    def __init__(
-            self,
-            p: float = 0.5,
-            rng: np.random.Generator | None = None
-    ) -> None:
+    def __init__(self, p: float = 0.5, rng: np.random.Generator | None = None) -> None:
         super().__init__()
         if not (0.0 <= p < 1.0):
             raise ValueError(f"p must be in [0, 1), got {p}")

@@ -1,5 +1,7 @@
 import numpy as np
+
 from .base import Layer
+
 
 class ReLU(Layer):
     def __init__(self) -> None:

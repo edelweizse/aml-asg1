@@ -1,16 +1,13 @@
-from typing import Callable
+from collections.abc import Callable
+
 import numpy as np
 
 from .layers.base import Layer
-from .model import Sequential
 from .losses import softmax_with_cross_entropy
+from .model import Sequential
 
 
-def rel_err(
-    analytic: np.ndarray,
-    numeric: np.ndarray,
-    zero_tol: float = 1e-7
-) -> tuple[float, float]:
+def rel_err(analytic: np.ndarray, numeric: np.ndarray, zero_tol: float = 1e-7) -> tuple[float, float]:
     """Max rel err over entries >- zero_tol + max abs err."""
     abs_diff = np.abs(analytic - numeric)
     max_abs = float(np.max(abs_diff)) if abs_diff.size else 0.0
@@ -19,14 +16,11 @@ def rel_err(
     max_rel = float(np.max(abs_diff[significant] / denom[significant])) if np.any(significant) else 0.0
     return max_rel, max_abs
 
-def numerical_grad(
-    f: Callable[[], float],
-    array: np.ndarray,
-    eps: float = 1e-5
-) -> np.ndarray:
+
+def numerical_grad(f: Callable[[], float], array: np.ndarray, eps: float = 1e-5) -> np.ndarray:
     """Central diff (f(x+eps) - f(x-eps)) / (2*eps)"""
     grad = np.zeros_like(array, dtype=np.float64)
-    it = np.nditer(array, flags=['multi_index'], op_flags=['readwrite'])
+    it = np.nditer(array, flags=["multi_index"], op_flags=["readwrite"])
     while not it.finished:
         idx = it.multi_index
         orig = float(array[idx])
@@ -39,8 +33,10 @@ def numerical_grad(
         it.iternext()
     return grad
 
+
 def _snapshot_bn(layers):
-    return [(l.running_mean.copy(), l.running_var.copy()) if hasattr(l, 'running_mean') else None for l in layers]
+    return [(l.running_mean.copy(), l.running_var.copy()) if hasattr(l, "running_mean") else None for l in layers]
+
 
 def _restore_bn(layers, snaps):
     for l, s in zip(layers, snaps):
@@ -48,12 +44,9 @@ def _restore_bn(layers, snaps):
             l.running_mean[:] = s[0]
             l.running_var[:] = s[1]
 
+
 def check_layer_grads(
-    layer: Layer,
-    x: np.ndarray,
-    eps: float = 1e-5,
-    tol: float = 1e-5,
-    rng: np.random.Generator | None = None
+    layer: Layer, x: np.ndarray, eps: float = 1e-5, tol: float = 1e-5, rng: np.random.Generator | None = None
 ) -> dict[str, tuple[float, float]]:
     """Grad check layer wrt input and params"""
     rng = rng if rng is not None else np.random.default_rng(0)
@@ -76,25 +69,20 @@ def check_layer_grads(
 
     results: dict[str, tuple[float, float]] = {}
 
-    results['input'] = rel_err(dx_analytic, numerical_grad(scalar_loss, x, eps))
+    results["input"] = rel_err(dx_analytic, numerical_grad(scalar_loss, x, eps))
     for pname, param in layer.params().items():
         results[pname] = rel_err(param_grads_analytic[pname], numerical_grad(scalar_loss, param.value, eps))
 
     for name, (rel, abs) in results.items():
         if rel >= tol:
             raise AssertionError(
-                f"Grad check failed for {layer.__class__.__name__}.{name}:"
-                f"rel={rel:.2e}, abs={abs:.2e} (tol={tol:.2e})"
+                f"Grad check failed for {layer.__class__.__name__}.{name}:rel={rel:.2e}, abs={abs:.2e} (tol={tol:.2e})"
             )
     return results
 
+
 def check_model_grads(
-        model: Sequential,
-        x: np.ndarray,
-        y: np.ndarray,
-        reg_strength: float = 0.0,
-        eps: float = 1e-5,
-        tol: float = 1e-5
+    model: Sequential, x: np.ndarray, y: np.ndarray, reg_strength: float = 0.0, eps: float = 1e-5, tol: float = 1e-5
 ) -> dict[str, tuple[float, float]]:
     x = x.astype(np.float64, copy=True)
     bn_snap = _snapshot_bn(model.layers)
@@ -110,7 +98,7 @@ def check_model_grads(
         reg_loss = 0.0
         if reg_strength > 0.0:
             for wp in model.weight_params():
-                reg_loss += 0.5 * reg_strength * float(np.sum(wp.value ** 2))
+                reg_loss += 0.5 * reg_strength * float(np.sum(wp.value**2))
         _restore_bn(model.layers, bn_snap)
         return float(ce_loss + reg_loss)
 
@@ -120,9 +108,5 @@ def check_model_grads(
         rel, abs_err = rel_err(analytic_grads[name], num_grad)
         results[name] = (rel, abs_err)
         if rel >= tol:
-            raise AssertionError(
-                f"Model gradcheck failed for {name}: rel={rel:.2e}, abs={abs_err:.2e}"
-            )
+            raise AssertionError(f"Model gradcheck failed for {name}: rel={rel:.2e}, abs={abs_err:.2e}")
     return results
-
-            

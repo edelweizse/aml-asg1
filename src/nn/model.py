@@ -4,6 +4,7 @@ from .layers.base import Layer
 from .losses import l2_regularization, softmax_with_cross_entropy
 from .param import Param
 
+
 class Sequential:
     def __init__(self, layers: list[Layer]) -> None:
         self.layers = layers
@@ -21,10 +22,7 @@ class Sequential:
         return grad
 
     def compute_loss_and_grads(
-            self,
-            x: np.ndarray,
-            y: np.ndarray,
-            reg_strength: float = 0.0
+        self, x: np.ndarray, y: np.ndarray, reg_strength: float = 0.0
     ) -> tuple[float, np.ndarray]:
         self.zero_grad()
         logits = self.forward(x)
@@ -62,16 +60,16 @@ class Sequential:
             layer.eval()
 
     def evaluate(
-            self,
-            x: np.ndarray,
-            y: np.ndarray,
-            batch_size: int = 256,
+        self,
+        x: np.ndarray,
+        y: np.ndarray,
+        batch_size: int = 256,
     ) -> tuple[float, float]:
         was_training = [l.training for l in self.layers]
         self.eval()
         loss_sum, correct, n = 0.0, 0, x.shape[0]
         for s in range(0, n, batch_size):
-            xb, yb = x[s:s + batch_size], y[s:s + batch_size]
+            xb, yb = x[s : s + batch_size], y[s : s + batch_size]
             logits = self.forward(xb)
             loss, _ = softmax_with_cross_entropy(logits, yb)
             loss_sum += loss * xb.shape[0]

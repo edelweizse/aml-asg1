@@ -1,5 +1,7 @@
 import numpy as np
+
 from ..param import Param
+
 
 class Layer:
     """Base shared interface for all layers."""

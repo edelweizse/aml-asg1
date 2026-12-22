@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 from src.config import SEED
 from src.nn.layers import Conv2d
-from src.nn.gradcheck import check_layer_grads
+
 
 def test_conv2d_gradcheck_stride1_and_2():
     rng = np.random.default_rng(SEED)

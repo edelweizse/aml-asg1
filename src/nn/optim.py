@@ -1,7 +1,10 @@
 import math
-from typing import Iterable
+from collections.abc import Iterable
+
 import numpy as np
+
 from .param import Param
+
 
 class Optimizer:
     def __init__(self, params: Iterable[Param], lr: float) -> None:
@@ -15,12 +18,13 @@ class Optimizer:
     def step(self) -> None:
         raise NotImplementedError
 
+
 class SGD(Optimizer):
     def __init__(
-            self,
-            params: Iterable[Param],
-            lr: float = 1e-2,
-            momentum: float = 0.0,
+        self,
+        params: Iterable[Param],
+        lr: float = 1e-2,
+        momentum: float = 0.0,
     ) -> None:
         super().__init__(params, lr)
         self.momentum = float(momentum)
@@ -35,13 +39,14 @@ class SGD(Optimizer):
             else:
                 p.value -= self.lr * p.grad
 
+
 class Adam(Optimizer):
     def __init__(
-            self,
-            params: Iterable[Param],
-            lr: float = 1e-3,
-            betas: tuple[float, float] = (0.9, 0.999),
-            eps: float = 1e-8,
+        self,
+        params: Iterable[Param],
+        lr: float = 1e-3,
+        betas: tuple[float, float] = (0.9, 0.999),
+        eps: float = 1e-8,
     ) -> None:
         super().__init__(params, lr)
         self.beta1, self.beta2 = float(betas[0]), float(betas[1])
@@ -52,21 +57,22 @@ class Adam(Optimizer):
 
     def step(self) -> None:
         self.t += 1
-        bc1 = 1.0 - self.beta1 ** self.t
-        bc2 = 1.0 - self.beta2 ** self.t
+        bc1 = 1.0 - self.beta1**self.t
+        bc2 = 1.0 - self.beta2**self.t
         for p, m, v in zip(self.params, self.m, self.v):
             m *= self.beta1
             m += (1.0 - self.beta1) * p.grad
             v *= self.beta2
-            v += (1.0 - self.beta2) * (p.grad ** 2)
+            v += (1.0 - self.beta2) * (p.grad**2)
             p.value -= self.lr * (m / bc1) / (np.sqrt(v / bc2) + self.eps)
+
 
 class CosineAnnealingLR:
     def __init__(
-            self,
-            optimizer: Optimizer,
-            total_epochs: int,
-            min_lr: float = 1e-5,
+        self,
+        optimizer: Optimizer,
+        total_epochs: int,
+        min_lr: float = 1e-5,
     ) -> None:
         self.optimizer = optimizer
         self.total_epochs = int(total_epochs)
@@ -80,6 +86,3 @@ class CosineAnnealingLR:
         lr = self.min_lr + 0.5 * (self.base_lr - self.min_lr) * (1.0 + math.cos(math.pi * progress))
         self.optimizer.lr = lr
         return lr
-
-
-        
