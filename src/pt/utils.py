@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from src.config import SEED
+from ..config import SEED
 
 
 def get_device() -> torch.device:
@@ -13,7 +13,7 @@ def get_device() -> torch.device:
         return torch.device("cpu")
 
 
-def seed_everything(seed: int = SEED):
+def seed_everything(seed: int = SEED) -> None:
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():

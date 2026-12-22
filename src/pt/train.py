@@ -1,5 +1,6 @@
 import copy
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -7,7 +8,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ..config import NUM_CLASSES, SEED
+from ..config import NUM_CLASSES, RESULTS_DIR, SEED
 from ..exp_log import log_exp
 from .augment import gpu_augment_batch
 from .utils import compute_channel_mean_std, get_device, seed_everything
@@ -34,11 +35,10 @@ def predict_logits(
     mean: tuple[float, ...],
     std: tuple[float, ...],
     batch_size: int = 256,
-    device: torch.device | None = None,
     use_tta: bool = False,
 ) -> np.ndarray:
     """Compute logits on (N, 32, 32, 3) uint8 images, optionally with 5-view deterministic TTA."""
-    device = device if device is not None else get_device()
+    device = next(model.parameters()).device
     model.eval()
     x_all = torch.from_numpy(np.ascontiguousarray(images_hwc.transpose(0, 3, 1, 2)))
     mean_t = torch.tensor(mean, dtype=torch.float32, device=device).view(1, 3, 1, 1)
@@ -65,7 +65,7 @@ def predict_logits(
 
 
 def train_model(
-    model: nn.Module,
+    build_model: Callable[[], nn.Module],
     X_train_hwc: np.ndarray,
     y_train: np.ndarray,
     X_val_hwc: np.ndarray,
@@ -82,13 +82,17 @@ def train_model(
     class_weight_power: float = 0.0,
     seed: int = SEED,
     log_csv: bool = True,
+    save_ckpt: bool = True,
     verbose: bool = True,
 ) -> PyTorchTrainResult:
-    """Train from scratch on MPS/CUDA/CPU and restore the best validation checkpoint."""
+    """Train from scratch on MPS/CUDA/CPU and restore the best validation checkpoint.
+
+    Takes a model factory, not a model, so weight init happens after seeding.
+    """
     t0 = time.perf_counter()
     seed_everything(seed)
     device = get_device()
-    model = model.to(device)
+    model = build_model().to(device)
 
     mean, std = compute_channel_mean_std(X_train_hwc)
     mean_t = torch.tensor(mean, device=device, dtype=torch.float32).view(1, 3, 1, 1)
@@ -177,6 +181,9 @@ def train_model(
 
     model.load_state_dict(best_state)
     dt = time.perf_counter() - t0
+    if save_ckpt:
+        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        torch.save(best_state, RESULTS_DIR / f"{exp_name}.pt")
     if log_csv:
         log_exp(
             "B3",
@@ -184,6 +191,7 @@ def train_model(
             model_name,
             {
                 "epochs": epochs,
+                "batch_size": batch_size,
                 "lr": lr,
                 "wd": weight_decay,
                 "aug": augment,
