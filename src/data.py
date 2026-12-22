@@ -25,7 +25,7 @@ def load_gtsrb(data_dir: Path = DATA_DIR, img_size: int = IMG_SIZE, use_cache: b
 
     if use_cache and cache_path.exists():
         print(f"Loading GTSRB from cache: {cache_path}")
-        npz = np.load(cache_path, allow_pickle=True)
+        npz = np.load(cache_path)
         return GTSRBData(
             X_train_all=npz["X_train_all"],
             y_train_all=npz["y_train_all"],
