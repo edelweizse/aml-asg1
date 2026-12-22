@@ -17,11 +17,18 @@ def eval_imbalance_metrics(
     y_train_counts: np.ndarray,
     weakest_classes: np.ndarray | None = None,
 ) -> dict[str, Any]:
+    """Overall, balanced and per-class recall.
+
+    To compare models, choose weakest_classes on validation data: classes picked as the worst on
+    the evaluated set itself improve under any other model (regression to the mean).
+    """
     cm = compute_cm(y_true, y_pred)
     per_class_recall = np.diag(cm) / np.maximum(cm.sum(axis=1), 1)
-    rarest_5 = np.argsort(y_train_counts)[:5]
+    rarest_5 = np.argsort(y_train_counts, kind="stable")[:5]
     weakest_5 = (
-        np.argsort(per_class_recall)[:5] if weakest_classes is None else np.asarray(weakest_classes, dtype=np.int64)
+        np.argsort(per_class_recall, kind="stable")[:5]
+        if weakest_classes is None
+        else np.asarray(weakest_classes, dtype=np.int64)
     )
     return {
         "overall_acc": float(np.mean(y_true == y_pred)),
@@ -37,19 +44,23 @@ def eval_imbalance_metrics(
     }
 
 
+def adjust_logits(logits: np.ndarray, y_train: np.ndarray, tau: float) -> np.ndarray:
+    """Menon et al. post-hoc logit adjustment: logits - tau * log(train class prior)."""
+    priors = np.bincount(y_train, minlength=NUM_CLASSES) / len(y_train)
+    return logits - tau * np.log(priors + 1e-12)
+
+
 def tune_logit_adjustment_tau(
     val_logits: np.ndarray,
     y_val: np.ndarray,
     y_train: np.ndarray,
-    taus: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0, 1.25),
+    taus: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0),
 ) -> tuple[float, list[tuple[float, float, float]]]:
-    """Tune Menon et al. post-hoc logit adjustment tau on val set for balanced accuracy."""
-    priors = np.bincount(y_train, minlength=NUM_CLASSES).astype(np.float64)
-    log_priors = np.log(priors / priors.sum() + 1e-12)
+    """Tune the logit adjustment tau on the val set for balanced accuracy."""
     best_tau, best_bal = 0.0, -1.0
     table: list[tuple[float, float, float]] = []
     for tau in taus:
-        preds = np.argmax(val_logits - tau * log_priors[None, :], axis=1)
+        preds = np.argmax(adjust_logits(val_logits, y_train, tau), axis=1)
         cm = compute_cm(y_val, preds)
         acc = float(np.mean(preds == y_val))
         bal = float(np.mean(np.diag(cm) / np.maximum(cm.sum(axis=1), 1)))

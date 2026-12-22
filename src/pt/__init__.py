@@ -1,5 +1,6 @@
 from .augment import gpu_augment_batch
 from .metrics import (
+    adjust_logits,
     compute_cm,
     eval_imbalance_metrics,
     get_top_confs,
@@ -27,6 +28,7 @@ __all__ = [
     "train_model",
     "compute_cm",
     "eval_imbalance_metrics",
+    "adjust_logits",
     "tune_logit_adjustment_tau",
     "get_top_confs",
 ]
